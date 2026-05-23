@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f0e6">
+  <title>Einkaufszettel</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #eef3ef;
+      --panel: #ffffff;
+      --panel-soft: #f8faf8;
+      --ink: #17201c;
+      --soft-ink: #68736e;
+      --line: #dce4df;
+      --accent: #08795f;
+      --accent-dark: #075f4c;
+      --accent-soft: #dff3ec;
+      --gold: #c98b23;
+      --red: #c04b3e;
+      --blue: #356fb1;
+      --shadow: 0 16px 38px rgba(25, 43, 36, 0.13);
+      --soft-shadow: 0 7px 20px rgba(25, 43, 36, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        linear-gradient(180deg, #0b5d4d 0 13.5rem, transparent 13.5rem),
+        linear-gradient(180deg, #f7faf8 0%, var(--bg) 100%);
+      color: var(--ink);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      touch-action: manipulation;
+    }
+
+    .app {
+      width: min(100%, 35rem);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: max(1rem, env(safe-area-inset-top)) 0.9rem max(1rem, env(safe-area-inset-bottom));
+    }
+
+    header {
+      padding: 1.15rem 0 0.95rem;
+      color: white;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.05rem, 9vw, 3rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+      text-wrap: balance;
+    }
+
+    .subtitle {
+      margin: 0.55rem 0 0;
+      color: var(--soft-ink);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.65rem;
+      align-items: center;
+      margin: 0.05rem 0 0.85rem;
+      padding: 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      border-radius: 0.8rem;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: var(--shadow);
+    }
+
+    .summary strong {
+      display: block;
+      font-size: 1.35rem;
+      line-height: 1.1;
+    }
+
+    .summary span {
+      color: var(--soft-ink);
+      font-size: 0.94rem;
+    }
+
+    .progress {
+      grid-column: 1 / -1;
+      height: 0.48rem;
+      overflow: hidden;
+      border-radius: 99rem;
+      background: #e5ece8;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), #19a37f);
+      transition: width 180ms ease;
+    }
+
+    .icon-button,
+    .primary-button,
+    .danger-button {
+      min-height: 3rem;
+      border: 0;
+      border-radius: 0.7rem;
+      cursor: pointer;
+      font-weight: 750;
+      transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+    }
+
+    .icon-button {
+      width: 3rem;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: var(--accent);
+      box-shadow: 0 8px 18px rgba(8, 121, 95, 0.22);
+      font-size: 1.2rem;
+    }
+
+    .primary-button {
+      color: white;
+      background: var(--accent);
+      box-shadow: 0 8px 18px rgba(8, 121, 95, 0.18);
+    }
+
+    .danger-button {
+      color: white;
+      background: var(--red);
+      box-shadow: 0 8px 18px rgba(192, 75, 62, 0.16);
+    }
+
+    .add-card {
+      position: sticky;
+      top: 0.65rem;
+      z-index: 4;
+      display: grid;
+      gap: 0.65rem;
+      padding: 0.78rem;
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      border-radius: 0.9rem;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .main-entry {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.65rem;
+    }
+
+    .details {
+      display: grid;
+      grid-template-columns: minmax(4.9rem, 0.42fr) 1fr;
+      gap: 0.65rem;
+    }
+
+    input,
+    select {
+      min-width: 0;
+      min-height: 3.1rem;
+      border: 1px solid var(--line);
+      border-radius: 0.68rem;
+      padding: 0 0.85rem;
+      background: var(--panel-soft);
+      color: var(--ink);
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+      background: white;
+      box-shadow: 0 0 0 0.22rem rgba(8, 121, 95, 0.15);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+      margin: 0.85rem 0;
+    }
+
+    .icon-button:active,
+    .primary-button:active,
+    .danger-button:active {
+      transform: translateY(1px);
+    }
+
+    .list {
+      display: grid;
+      gap: 0.65rem;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      align-items: center;
+      gap: 0.72rem;
+      min-height: 4.45rem;
+      padding: 0.78rem;
+      border: 1px solid var(--line);
+      border-left: 0;
+      border-radius: 0.85rem;
+      background: var(--panel);
+      box-shadow: var(--soft-shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .item::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0.35rem;
+      background: var(--accent);
+    }
+
+    .item[data-category="Drogerie"] {
+      border-left-color: transparent;
+    }
+
+    .item[data-category="Drogerie"]::before {
+      background: var(--blue);
+    }
+
+    .item[data-category="Haushalt"] {
+      border-left-color: transparent;
+    }
+
+    .item[data-category="Haushalt"]::before {
+      background: var(--gold);
+    }
+
+    .item[data-category="Sonstiges"] {
+      border-left-color: transparent;
+    }
+
+    .item[data-category="Sonstiges"]::before {
+      background: #7b6a99;
+    }
+
+    .check {
+      width: 2rem;
+      height: 2rem;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: white;
+      cursor: pointer;
+    }
+
+    .item.done {
+      opacity: 0.62;
+      box-shadow: none;
+    }
+
+    .item.done .check {
+      background: var(--accent);
+    }
+
+    .check::after {
+      content: "";
+      width: 0.54rem;
+      height: 0.9rem;
+      border: solid currentColor;
+      border-width: 0 0.17rem 0.17rem 0;
+      transform: rotate(45deg) translate(-0.05rem, -0.08rem);
+    }
+
+    .item-main {
+      min-width: 0;
+    }
+
+    .label {
+      display: block;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-size: 1.06rem;
+      line-height: 1.25;
+      font-weight: 700;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.25rem;
+      color: var(--soft-ink);
+      font-size: 0.84rem;
+    }
+
+    .item.done .label {
+      text-decoration: line-through;
+    }
+
+    .tiny {
+      width: 2.45rem;
+      height: 2.45rem;
+      border: 0;
+      border-radius: 0.65rem;
+      background: var(--panel-soft);
+      color: var(--soft-ink);
+      cursor: pointer;
+      font-size: 1.05rem;
+    }
+
+    .tiny.delete {
+      color: var(--red);
+    }
+
+    .empty {
+      margin: 1.4rem 0 0;
+      padding: 2rem 1rem;
+      border: 1px dashed var(--line);
+      border-radius: 0.85rem;
+      color: var(--soft-ink);
+      text-align: center;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      z-index: 8;
+      width: min(calc(100% - 2rem), 28rem);
+      padding: 0.85rem 1rem;
+      border-radius: 0.75rem;
+      color: white;
+      background: #26332e;
+      box-shadow: var(--shadow);
+      transform: translate(-50%, 130%);
+      transition: transform 180ms ease;
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 380px) {
+      .details,
+      .actions {
+        grid-template-columns: 1fr;
+      }
+
+      .item {
+        grid-template-columns: auto 1fr auto;
+      }
+
+      .item .edit {
+        grid-column: 3;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Einkaufszettel</h1>
+    </header>
+
+    <section class="summary" aria-live="polite">
+      <div>
+        <strong id="headline">Alles leer</strong>
+        <span id="subline">Füge den ersten Artikel hinzu.</span>
+      </div>
+      <button class="icon-button" id="shareButton" type="button" aria-label="Liste teilen">↗</button>
+      <div class="progress" aria-hidden="true">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+    </section>
+
+    <form class="add-card" id="addForm" autocomplete="off">
+      <div class="main-entry">
+        <input id="itemInput" type="text" placeholder="Was brauchst du?" aria-label="Artikel eingeben">
+        <button class="icon-button" type="submit" aria-label="Artikel hinzufügen">+</button>
+      </div>
+      <div class="details">
+        <input id="amountInput" type="text" inputmode="decimal" placeholder="Menge" aria-label="Menge">
+        <select id="categoryInput" aria-label="Kategorie">
+          <option>Lebensmittel</option>
+          <option>Drogerie</option>
+          <option>Haushalt</option>
+          <option>Sonstiges</option>
+        </select>
+      </div>
+    </form>
+
+    <section class="actions">
+      <button class="primary-button" id="clearDone" type="button">Erledigte löschen</button>
+      <button class="danger-button" id="clearAll" type="button">Alles löschen</button>
+    </section>
+
+    <ul class="list" id="list"></ul>
+    <p class="empty" id="empty">Dein Zettel ist leer.</p>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const storageKey = "einkaufszettel.items.v2";
+    const oldStorageKey = "einkaufszettel.items";
+    const form = document.querySelector("#addForm");
+    const input = document.querySelector("#itemInput");
+    const amountInput = document.querySelector("#amountInput");
+    const categoryInput = document.querySelector("#categoryInput");
+    const list = document.querySelector("#list");
+    const empty = document.querySelector("#empty");
+    const headline = document.querySelector("#headline");
+    const subline = document.querySelector("#subline");
+    const progressBar = document.querySelector("#progressBar");
+    const clearDone = document.querySelector("#clearDone");
+    const clearAll = document.querySelector("#clearAll");
+    const shareButton = document.querySelector("#shareButton");
+    const toast = document.querySelector("#toast");
+
+    let items = loadItems();
+    let toastTimer;
+
+    function loadItems() {
+      const saved = readJson(storageKey);
+      if (saved) return saved.map(normalizeItem);
+
+      const old = readJson(oldStorageKey);
+      if (old) return old.map(normalizeItem);
+
+      return [];
+    }
+
+    function readJson(key) {
+      try {
+        return JSON.parse(localStorage.getItem(key));
+      } catch {
+        return null;
+      }
+    }
+
+    function normalizeItem(item) {
+      return {
+        id: item.id || makeId(),
+        label: item.label || "Artikel",
+        amount: item.amount || "",
+        category: item.category || "Lebensmittel",
+        done: Boolean(item.done),
+        createdAt: item.createdAt || Date.now()
+      };
+    }
+
+    function saveItems() {
+      localStorage.setItem(storageKey, JSON.stringify(items));
+    }
+
+    function makeId() {
+      if (crypto.randomUUID) {
+        return crypto.randomUUID();
+      }
+
+      return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    function addItem(label, amount = amountInput.value.trim(), category = categoryInput.value) {
+      const cleanLabel = label.trim();
+      if (!cleanLabel) return;
+
+      const existing = items.find((item) => item.label.toLowerCase() === cleanLabel.toLowerCase() && item.category === category && !item.done);
+      if (existing) {
+        existing.amount = amount || existing.amount;
+        showToast(`${cleanLabel} ist schon auf der Liste.`);
+      } else {
+        items.unshift({
+          id: makeId(),
+          label: cleanLabel,
+          amount,
+          category,
+          done: false,
+          createdAt: Date.now()
+        });
+      }
+
+      saveItems();
+      render();
+    }
+
+    function toggleItem(id) {
+      items = items.map((item) => item.id === id ? { ...item, done: !item.done } : item);
+      saveItems();
+      render();
+    }
+
+    function deleteItem(id) {
+      items = items.filter((item) => item.id !== id);
+      saveItems();
+      render();
+    }
+
+    function editItem(id) {
+      const item = items.find((entry) => entry.id === id);
+      if (!item) return;
+
+      const nextLabel = prompt("Artikel ändern", item.label);
+      if (nextLabel === null || !nextLabel.trim()) return;
+
+      const nextAmount = prompt("Menge ändern", item.amount);
+      item.label = nextLabel.trim();
+      item.amount = nextAmount === null ? item.amount : nextAmount.trim();
+      saveItems();
+      render();
+    }
+
+    function getVisibleItems() {
+      return items
+        .sort((a, b) => Number(a.done) - Number(b.done) || b.createdAt - a.createdAt);
+    }
+
+    function render() {
+      renderList();
+      renderSummary();
+    }
+
+    function renderList() {
+      list.replaceChildren();
+
+      getVisibleItems().forEach((item) => {
+        const row = document.createElement("li");
+        row.className = `item${item.done ? " done" : ""}`;
+        row.dataset.category = item.category;
+
+        const check = document.createElement("button");
+        check.className = "check";
+        check.type = "button";
+        check.setAttribute("aria-label", `${item.label} abhaken`);
+        check.addEventListener("click", () => toggleItem(item.id));
+
+        const main = document.createElement("div");
+        main.className = "item-main";
+
+        const label = document.createElement("span");
+        label.className = "label";
+        label.textContent = item.label;
+
+        const meta = document.createElement("span");
+        meta.className = "meta";
+        meta.textContent = [item.amount, item.category].filter(Boolean).join(" · ");
+
+        main.append(label, meta);
+
+        const edit = document.createElement("button");
+        edit.className = "tiny edit";
+        edit.type = "button";
+        edit.textContent = "✎";
+        edit.setAttribute("aria-label", `${item.label} bearbeiten`);
+        edit.addEventListener("click", () => editItem(item.id));
+
+        const remove = document.createElement("button");
+        remove.className = "tiny delete";
+        remove.type = "button";
+        remove.textContent = "x";
+        remove.setAttribute("aria-label", `${item.label} löschen`);
+        remove.addEventListener("click", () => deleteItem(item.id));
+
+        row.append(check, main, edit, remove);
+        list.append(row);
+      });
+
+      empty.hidden = items.length > 0;
+      list.hidden = items.length === 0;
+    }
+
+    function renderSummary() {
+      const total = items.length;
+      const open = items.filter((item) => !item.done).length;
+      const done = total - open;
+      const percent = total ? Math.round((done / total) * 100) : 0;
+
+      headline.textContent = total ? `${open} offen` : "Alles leer";
+      subline.textContent = total ? `${done} erledigt von ${total} Artikeln` : "Füge den ersten Artikel hinzu.";
+      progressBar.style.width = `${percent}%`;
+      clearDone.disabled = !items.some((item) => item.done);
+      clearAll.disabled = items.length === 0;
+    }
+
+    function listText() {
+      const open = items.filter((item) => !item.done);
+      if (!open.length) return "Einkaufszettel: alles erledigt.";
+
+      return "Einkaufszettel\n" + open
+        .map((item) => `- ${item.amount ? item.amount + " " : ""}${item.label} (${item.category})`)
+        .join("\n");
+    }
+
+    async function shareList() {
+      const text = listText();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Einkaufszettel", text });
+          return;
+        } catch {
+          return;
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Liste kopiert.");
+      } catch {
+        showToast(text);
+      }
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      addItem(input.value);
+      input.value = "";
+      amountInput.value = "";
+      input.focus();
+    });
+
+    clearDone.addEventListener("click", () => {
+      items = items.filter((item) => !item.done);
+      saveItems();
+      render();
+    });
+
+    clearAll.addEventListener("click", () => {
+      if (!items.length || !confirm("Wirklich alles löschen?")) return;
+      items = [];
+      saveItems();
+      render();
+    });
+
+    shareButton.addEventListener("click", shareList);
+
+    render();
+  </script>
+</body>
+</html>
